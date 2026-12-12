@@ -15,8 +15,8 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _carregando = true;
   double _valorEstadia = 0.0;
-  double _valorMultas = 0.0;
-  List<Map<String, dynamic>> _listaMultas = [];
+  // double _valorMultas = 0.0;
+  // List<Map<String, dynamic>> _listaMultas = [];
   String _metodoPagamento = "Pix";
   
   late DateTime _dataInicio;
@@ -66,6 +66,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       
       double totalEstadia = horas * tarifa;
 
+      /*
       var snapshotMultas = await FirebaseFirestore.instance
           .collection('multas')
           .where('vagaId', isEqualTo: vagaId)
@@ -80,12 +81,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         totalMultas += v;
         multas.add({'id': doc.id, 'motivo': doc['justificativa'], 'valor': v});
       }
+      */
 
       if (mounted) {
         setState(() {
           _valorEstadia = totalEstadia;
-          _valorMultas = totalMultas;
-          _listaMultas = multas;
+          // _valorMultas = totalMultas;
+          // _listaMultas = multas;
           _carregando = false;
         });
       }
@@ -100,7 +102,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     setState(() => _carregando = true);
     try {
-      double totalGeral = _valorEstadia + _valorMultas;
+      double totalGeral = _valorEstadia /* + _valorMultas */;
       var dadosReserva = widget.reserva.data() as Map<String, dynamic>;
 
       await FirebaseFirestore.instance.collection('reservas').doc(widget.reserva.id).update({
@@ -120,9 +122,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'reservadaPor': FieldValue.delete(),
       });
 
+      /*
       for (var m in _listaMultas) {
         await FirebaseFirestore.instance.collection('multas').doc(m['id']).update({'status': 'pago'});
       }
+      */
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Pagamento confirmado!", style: TextStyle(color: AppColors.background, fontWeight: FontWeight.bold)), backgroundColor: AppColors.primary));
@@ -138,7 +142,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    double total = _valorEstadia + _valorMultas;
+    double total = _valorEstadia /* + _valorMultas */;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -177,6 +181,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ],
                       ),
                       
+                      /*
                       if (_valorMultas > 0) ...[
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16.0),
@@ -195,6 +200,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         )),
                       ],
+                      */
                       
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16.0),

@@ -116,6 +116,7 @@ class AdminParkingManagementScreen extends StatelessWidget {
     );
   }
 
+  /*
   void _abrirDialogoMulta(BuildContext context, String vagaId, String nomeVaga, String? usuarioId) {
     final TextEditingController justificativaController = TextEditingController();
     final TextEditingController valorController = TextEditingController();
@@ -194,6 +195,7 @@ class AdminParkingManagementScreen extends StatelessWidget {
       ),
     );
   }
+  */
 
   Future<void> _alternarStatusVaga(String vagaId, String statusAtual) async {
     String novoStatus = statusAtual == 'livre' ? 'ocupada' : 'livre';
@@ -325,12 +327,14 @@ class AdminParkingManagementScreen extends StatelessWidget {
                             tooltip: "Alternar Status",
                             onPressed: () => _alternarStatusVaga(vaga.id, status),
                           ),
+                          /*
                           if (status != 'livre')
                             IconButton(
                               icon: const Icon(Icons.gavel_rounded, color: Colors.redAccent, size: 22),
                               tooltip: "Aplicar Multa",
                               onPressed: () => _abrirDialogoMulta(context, vaga.id, idVaga, usuarioId),
                             ),
+                          */
                         ],
                       ),
                     ),
