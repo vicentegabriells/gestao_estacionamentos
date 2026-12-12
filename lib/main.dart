@@ -1,11 +1,9 @@
-import 'package:flutter/foundation.dart'; 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'login_screen.dart'; 
 import 'home_screen.dart'; 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'dart:io'; 
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,56 +25,33 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      
       builder: (context, child) {
-        
-        bool isLargeScreen = false;
-        
-        if (kIsWeb) {
-          isLargeScreen = true;
-        } else {
-          try {
-            if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-              isLargeScreen = true;
-            }
-          } catch (e) {
-            
-            isLargeScreen = true;
-          }
-        }
+        if (child == null) return const SizedBox.shrink();
 
-        if (isLargeScreen) {
-          return Center(
-            child: Container(
-              
-              width: 390,
-              height: 844,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                
-                border: Border.all(color: Colors.black, width: 12),
-                borderRadius: BorderRadius.circular(32),
-               
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 20,
-                    offset: Offset(0, 10),
-                  )
-                ],
-              ),
+        return ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Proporção 19.5:9 típica dos smartphones modernos (ex: iPhone 13-16, Galaxy S)
+                // Em telas largas (desktop, web, tablets), trava a largura proporcionalmente
+                // à altura para não esticar, preservando a experiência mobile nativa.
+                final double targetWidth = constraints.maxHeight * (9.0 / 19.5);
+                final double maxWidth = constraints.maxWidth <= 450
+                    ? constraints.maxWidth
+                    : targetWidth.clamp(360.0, 480.0);
 
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: child, 
-              ),
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: maxWidth,
+                  ),
+                  child: ClipRect(child: child),
+                );
+              },
             ),
-          );
-        }
-
-        return child!;
+          ),
+        );
       },
-      
       home: const AuthWrapper(),
     );
   }
