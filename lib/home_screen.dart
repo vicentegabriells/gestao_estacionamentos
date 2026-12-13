@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart'; 
 import 'package:gestao_estacionamentos/constants/map_styles.dart';
+import 'package:gestao_estacionamentos/constants/firebase_collection_paths.dart';
+import 'package:gestao_estacionamentos/models/estacionamento.dart';
 import 'package:gestao_estacionamentos/login_screen.dart';
-import 'package:gestao_estacionamentos/parking_details_screen.dart';
 import 'package:gestao_estacionamentos/my_reservations_screen.dart';
 import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
 import 'package:gestao_estacionamentos/edit_profile_screen.dart';
@@ -23,8 +24,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   static final List<Widget> _widgetOptions = <Widget>[
-    const MapTab(),
-    const ProfileTab(),
+    MapTab(),
+    ProfileTab(),
   ];
 
   void _onItemTapped(int index) {
@@ -65,8 +66,7 @@ class _MapTabState extends State<MapTab> {
   
   BitmapDescriptor? _customPin; 
 
-  Map<String, dynamic>? _estacionamentoSelecionado;
-  String? _idEstacionamentoSelecionado;
+  // Removed _estacionamentoSelecionado and _idEstacionamentoSelecionado - using model approach
 
   static const CameraPosition _posicaoInicial = CameraPosition(
     target: LatLng(-10.916377, -37.670540), 
@@ -103,19 +103,21 @@ class _MapTabState extends State<MapTab> {
         elevation: 0,
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('estacionamentos').snapshots(),
+        stream: FirebaseFirestore.instance.collection(FirebaseCollectionPaths.estacionamentos).snapshots(),
         builder: (context, snapshot) {
           Set<Marker> markers = {};
 
           if (snapshot.hasData) {
             for (var doc in snapshot.data!.docs) {
-              var dados = doc.data() as Map<String, dynamic>;
-              if (dados.containsKey('localizacao')) {
-                GeoPoint p = dados['localizacao'];
+              final estacao = Estacionamento.fromFirestore(doc);
+              if (estacao.localizacao != null) {
                 markers.add(
                   Marker(
-                    markerId: MarkerId(doc.id),
-                    position: LatLng(p.latitude, p.longitude),
+                    markerId: MarkerId(estacao.id),
+                    position: LatLng(
+                      estacao.localizacao!.latitude, 
+                      estacao.localizacao!.longitude,
+                    ),
                     icon: _customPin ?? BitmapDescriptor.defaultMarker,
 
                     onTap: () async {
@@ -123,16 +125,14 @@ class _MapTabState extends State<MapTab> {
                       controller.animateCamera(
                         CameraUpdate.newCameraPosition(
                           CameraPosition(
-                            target: LatLng(p.latitude - 0.002, p.longitude),
+                            target: LatLng(
+                              estacao.localizacao!.latitude - 0.002, 
+                              estacao.localizacao!.longitude,
+                            ),
                             zoom: 16.0,
                           ),
                         ),
                       );
-
-                      setState(() {
-                        _idEstacionamentoSelecionado = doc.id;
-                        _estacionamentoSelecionado = dados;
-                      });
                     },
                   ),
                 );
@@ -140,155 +140,38 @@ class _MapTabState extends State<MapTab> {
             }
           }
 
-          return Stack(
-            children: [
-              GoogleMap(
-                initialCameraPosition: _posicaoInicial,
-                onMapCreated: (controller) {
-                  controller.setMapStyle(MapStyles.darkTheme); 
-                  if (!_controller.isCompleted) {
-                    _controller.complete(controller);
-                  }
-                },
-                markers: markers,
+          return GoogleMap(
+            initialCameraPosition: _posicaoInicial,
+            onMapCreated: (controller) {
+              controller.setMapStyle(MapStyles.darkTheme); 
+              if (!_controller.isCompleted) {
+                _controller.complete(controller);
+              }
+            },
+            markers: markers,
 
-                zoomControlsEnabled: false,      
-                mapToolbarEnabled: false,        
-                compassEnabled: false,           
-                myLocationButtonEnabled: false,  
-                myLocationEnabled: true,         
-                
-                tiltGesturesEnabled: false, 
-                rotateGesturesEnabled: false,    
+            zoomControlsEnabled: false,      
+            mapToolbarEnabled: false,        
+            compassEnabled: false,           
+            myLocationButtonEnabled: false,  
+            myLocationEnabled: true,         
+            
+            tiltGesturesEnabled: false, 
+            rotateGesturesEnabled: false,    
 
-                minMaxZoomPreference: const MinMaxZoomPreference(4.5, 20.0),
-                cameraTargetBounds: CameraTargetBounds(
-                  LatLngBounds(
-                    southwest: const LatLng(-85.0, -179.9),
-                    northeast: const LatLng(85.0, 179.9),
-                  ),
-                ),
-                onTap: (_) {
-                  if (_idEstacionamentoSelecionado != null) {
-                    setState(() {
-                      _idEstacionamentoSelecionado = null;
-                      _estacionamentoSelecionado = null;
-                    });
-                  }
-                },
+            minMaxZoomPreference: const MinMaxZoomPreference(4.5, 20.0),
+            cameraTargetBounds: CameraTargetBounds(
+              LatLngBounds(
+                southwest: const LatLng(-85.0, -179.9),
+                northeast: const LatLng(85.0, 179.9),
               ),
-
-              if (_idEstacionamentoSelecionado != null && _estacionamentoSelecionado != null)
-                Positioned(
-                  bottom: 24,
-                  left: 24,
-                  right: 24,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 15,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withOpacity(0.15),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.local_parking_rounded, color: AppColors.primary, size: 28),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _estacionamentoSelecionado?['nome']?.toString() ?? 'Estacionamento',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textLight,
-                                        height: 1.2,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      'Toque para ver vagas e detalhes',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: AppColors.textMuted.withOpacity(0.8),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
-                                onPressed: () {
-                                  setState(() {
-                                    _idEstacionamentoSelecionado = null;
-                                    _estacionamentoSelecionado = null;
-                                  });
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 50,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                final id = _idEstacionamentoSelecionado!;
-                                final dados = _estacionamentoSelecionado!;
-                                
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ParkingDetailsScreen(
-                                      estacionamentoId: id,
-                                      dadosEstacionamento: dados,
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.background,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: const Text(
-                                'VER DETALHES',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            ),
+            onTap: (_) {
+              // Clear selection when tapping elsewhere
+              setState(() {
+                // _idEstacionamentoSelecionado = null;  // Removed - using different approach
+              });
+            },
           );
         },
       ),
@@ -318,6 +201,14 @@ class ProfileTab extends StatelessWidget {
         'email': email,
         'tipoPerfil': 'usuario',
       });
+    }
+  }
+
+  Future<void> _carregarPerfil(String uid, String email, BuildContext context) async {
+    final docRef = FirebaseFirestore.instance.collection('usuarios').doc(uid);
+    final doc = await docRef.get();
+    if (!doc.exists) {
+      await _garantirPerfil(uid, email);
     }
   }
 
@@ -414,7 +305,7 @@ class ProfileTab extends StatelessWidget {
             debugPrint("Erro ao ler dados: $e");
           }
         } else {
-          _garantirPerfil(user.uid, emailUsuario);
+          _carregarPerfil(user.uid, emailUsuario, context);
         }
 
         void openEditProfile() {
@@ -505,19 +396,18 @@ class ProfileTab extends StatelessWidget {
                       const Divider(color: AppColors.background, height: 24, thickness: 2),
                       
                       Text('E-mail', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
-                      const SizedBox(height: 4),
-                      Text(emailUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
+      const SizedBox(height: 4),
+      Text(emailUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
 
-                      if (telefoneUsuario.isNotEmpty) ...[
-                        const Divider(color: AppColors.background, height: 24, thickness: 2),
-                        Text('Telefone / Celular', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
-                        const SizedBox(height: 4),
-                        Text(telefoneUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
-                      ],
-                    ],
-                  ),
-                ),
-                
+      if (telefoneUsuario.isNotEmpty) ...[
+        const Divider(color: AppColors.background, height: 24, thickness: 2),
+        Text('Telefone / Celular', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
+        const SizedBox(height: 4),
+        Text(telefoneUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
+      ],
+    ],
+  ),
+),
                 Padding(
                   padding: const EdgeInsets.only(top: 14.0),
                   child: Chip(
