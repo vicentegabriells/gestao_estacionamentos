@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart'; 
@@ -9,6 +10,7 @@ import 'package:gestao_estacionamentos/login_screen.dart';
 import 'package:gestao_estacionamentos/parking_details_screen.dart';
 import 'package:gestao_estacionamentos/my_reservations_screen.dart';
 import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
+import 'package:gestao_estacionamentos/edit_profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -319,6 +321,51 @@ class ProfileTab extends StatelessWidget {
     }
   }
 
+  Widget _buildAvatarWidget(String? fotoPerfil) {
+    if (fotoPerfil != null && fotoPerfil.isNotEmpty) {
+      if (fotoPerfil.startsWith('http://') || fotoPerfil.startsWith('https://')) {
+        return ClipOval(
+          child: Image.network(
+            fotoPerfil,
+            width: 100,
+            height: 100,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 60, color: AppColors.primary),
+          ),
+        );
+      } else if (fotoPerfil.startsWith('data:image')) {
+        try {
+          final base64Pure = fotoPerfil.split(',').last;
+          return ClipOval(
+            child: Image.memory(
+              base64Decode(base64Pure),
+              width: 100,
+              height: 100,
+              fit: BoxFit.cover,
+            ),
+          );
+        } catch (_) {
+          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+        }
+      } else {
+        try {
+          return ClipOval(
+            child: Image.memory(
+              base64Decode(fotoPerfil),
+              width: 100,
+              height: 100,
+              fit: BoxFit.cover,
+            ),
+          );
+        } catch (_) {
+          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+        }
+      }
+    }
+
+    return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+  }
+
   @override
   Widget build(BuildContext context) {
     final User? user = FirebaseAuth.instance.currentUser;
@@ -339,55 +386,108 @@ class ProfileTab extends StatelessWidget {
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Meu Perfil', style: TextStyle(fontWeight: FontWeight.bold)), 
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textLight,
-        elevation: 0,
-      ),
-      body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance.collection('usuarios').doc(user.uid).snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance.collection('usuarios').doc(user.uid).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          );
+        }
+
+        Map<String, dynamic> dados = {};
+        String nomeUsuario = user.displayName ?? 'Usuário';
+        String tipoPerfil = 'usuario';
+        String emailUsuario = user.email ?? '';
+        String telefoneUsuario = '';
+        String? fotoPerfil = user.photoURL;
+
+        if (snapshot.hasData && snapshot.data != null && snapshot.data!.exists) {
+          try {
+            dados = snapshot.data!.data() as Map<String, dynamic>;
+            nomeUsuario = dados['nome'] ?? nomeUsuario;
+            tipoPerfil = dados['tipoPerfil'] ?? tipoPerfil;
+            telefoneUsuario = dados['celular'] ?? dados['telefone'] ?? '';
+            fotoPerfil = dados['fotoPerfil'] ?? dados['fotoUrl'] ?? fotoPerfil;
+          } catch (e) {
+            debugPrint("Erro ao ler dados: $e");
           }
+        } else {
+          _garantirPerfil(user.uid, emailUsuario);
+        }
 
-          String nomeUsuario = user.displayName ?? 'Usuário';
-          String tipoPerfil = 'usuario';
-          String emailUsuario = user.email ?? '';
+        void openEditProfile() {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => EditProfileScreen(initialUserData: dados),
+            ),
+          );
+        }
 
-          if (snapshot.hasData && snapshot.data != null && snapshot.data!.exists) {
-            try {
-              var dados = snapshot.data!.data() as Map<String, dynamic>;
-              nomeUsuario = dados['nome'] ?? nomeUsuario;
-              tipoPerfil = dados['tipoPerfil'] ?? tipoPerfil;
-            } catch (e) {
-              debugPrint("Erro ao ler dados: $e");
-            }
-          } else {
-            _garantirPerfil(user.uid, emailUsuario);
-          }
-
-          return Padding(
-            padding: const EdgeInsets.all(24.0),
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: const Text('Meu Perfil', style: TextStyle(fontWeight: FontWeight.bold)), 
+            automaticallyImplyLeading: false,
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.textLight,
+            elevation: 0,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+                tooltip: 'Editar Conta',
+                onPressed: openEditProfile,
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primary, width: 2),
+                  child: GestureDetector(
+                    onTap: openEditProfile,
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        Container(
+                          width: 106,
+                          height: 106,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.primary, width: 2.5),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.15),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: _buildAvatarWidget(fotoPerfil),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.edit_rounded,
+                            size: 16,
+                            color: AppColors.background,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: const Icon(Icons.person_rounded, size: 60, color: AppColors.primary),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
                 
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -399,20 +499,27 @@ class ProfileTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Nome', style: TextStyle(color: AppColors.textMuted.withOpacity(0.7), fontSize: 12)),
+                      Text('Nome', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
                       const SizedBox(height: 4),
                       Text(nomeUsuario, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.textLight)),
                       const Divider(color: AppColors.background, height: 24, thickness: 2),
                       
-                      Text('E-mail', style: TextStyle(color: AppColors.textMuted.withOpacity(0.7), fontSize: 12)),
+                      Text('E-mail', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
                       const SizedBox(height: 4),
                       Text(emailUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
+
+                      if (telefoneUsuario.isNotEmpty) ...[
+                        const Divider(color: AppColors.background, height: 24, thickness: 2),
+                        Text('Telefone / Celular', style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.7), fontSize: 12)),
+                        const SizedBox(height: 4),
+                        Text(telefoneUsuario, style: const TextStyle(fontSize: 16, color: AppColors.textLight)),
+                      ],
                     ],
                   ),
                 ),
                 
                 Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
+                  padding: const EdgeInsets.only(top: 14.0),
                   child: Chip(
                     label: Text(
                       tipoPerfil.toUpperCase(), 
@@ -426,11 +533,27 @@ class ProfileTab extends StatelessWidget {
                   ),
                 ),
                 
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
 
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: openEditProfile,
+                    icon: const Icon(Icons.manage_accounts_rounded, color: AppColors.primary),
+                    label: const Text('Editar Dados da Conta', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.primary, width: 2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
                   child: ElevatedButton.icon(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => const MyReservationsScreen())),
                     icon: const Icon(Icons.list_alt_rounded),
@@ -444,12 +567,11 @@ class ProfileTab extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(height: 15),
-
-                if (tipoPerfil == 'admin')
+                if (tipoPerfil == 'admin') ...[
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 56,
+                    height: 54,
                     child: ElevatedButton.icon(
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => const AdminDashboardScreen())),
                       icon: const Icon(Icons.admin_panel_settings_rounded),
@@ -462,12 +584,13 @@ class ProfileTab extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
 
-                const Spacer(),
+                const SizedBox(height: 24),
                 
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: 54,
                   child: OutlinedButton.icon(
                     onPressed: () => _signOut(context),
                     icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
@@ -478,11 +601,12 @@ class ProfileTab extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 24),
               ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
