@@ -55,7 +55,35 @@ O aplicativo usa o Google Maps tanto para o Front-end Web quanto para o Android.
 3. Para Android: No arquivo ```android/app/src/main/AndroidManifest.xml```, adicione sua chave na tag ```<application>```.
 
 ### 4. ▶️ Executando o Projeto
-Após todas as configurações e a inserção da chave do Google Maps, você pode rodar o projeto no Chrome (Web) ou em um emulador/dispositivo Android.
 
-1. Escolha o dispositivo de destino (Web ou Android).
-2. Execute o comando flutter run no terminal: ```flutter run```
+Após todas as configurações e a inserção da chave do Google Maps, você pode rodar o projeto:
+
+#### No Navegador (Web - Chrome/Edge):
+1. No terminal, execute o comando para rodar no modo Web:
+   ```bash
+   flutter run -d chrome
+   ```
+   Ou, se preferir o modo wasm:
+   ```bash
+   flutter run -d web --wasm
+   ```
+2. O aplicativo será aberto automaticamente no navegador Chrome.
+3. Certifique-se de que o dispositivo de destino no VS Code/flutter seja definido como "Chrome".
+
+#### Em Emulador/Dispotivo Android:
+1. Tenha um emulador Android aberto ou um dispositivo físico conectado via USB.
+2. Execute o comando no terminal:
+   ```bash
+   flutter run
+   ```
+   ou selecione o dispositivo no dropdown do VS Code antes de rodar.
+
+#### Em Dispositivo iOS:
+1. Necessário um Mac com Xcode instalado.
+2. Execute `flutter run` em um dispositivo iOS ou simulador.
+
+### 5. 📱 Dispositivos Suportados
+
+- **Web:** Chrome, Edge, Firefox, Safari (compatível com Flutter Web)
+- **Android:** Dispositivos com Android 7.0+ (API 24+)
+- **iOS:** Dispositivos com iOS 12.0+ (requiere Mac para build nativo)

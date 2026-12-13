@@ -15,7 +15,7 @@ class Vaga {
     required this.status,
     this.reservadaPor,
     required this.criadoEm,
-  })
+  });
 
   factory Vaga.fromFirestore(DocumentSnapshot snap) {
     final data = snap.data() as Map<String, dynamic>;

@@ -33,7 +33,7 @@ class Reserva {
     required this.status,
     this.valorTotal,
     this.metodoPagamento,
-  })
+  });
 
   factory Reserva.fromFirestore(DocumentSnapshot snap) {
     final data = snap.data() as Map<String, dynamic>;
