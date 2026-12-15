@@ -27,10 +27,10 @@ class AppColors {
   static const Color adminAccent = Color(0xFF94A3B8);
   static const Color adminText = Color(0xFFE2E8F0);
 
-  // Cores do tema claro (versões mais claras)
+  // Cores do tema claro
   static const Color backgroundLight = Color(0xFFFFFBFF);
   static const Color surfaceLight = Color(0xFFF8F9FA);
-  static const Color primaryLightLight = Color(0xFF67e8f6);
+  // primaryLight já definido acima como Color(0xFF6fdcb1)
   static const Color textLightLight = Color(0xFF0f172a);
   static const Color textMutedLight = Color(0xFF64748b);
   static const Color textLightestLight = Color(0xFFf1f5f9);
@@ -40,5 +40,9 @@ class AppColors {
   static const Color adminCardLight = Color(0xFFF8FAFC);
   static const Color adminPrimaryLight = Color(0xFF64748b);
   static const Color adminAccentLight = Color(0xFF94A3B8);
-  static const Color adminTextLight = Color(0xFF0f172a);
-}      
+  static const Color adminTextLight = Color(0xFF0f172a);  
+  
+  // Cores de transição
+  static const Color surfaceToggleLight = Color(0xFFF0FDF4);
+  static const Color surfaceToggleDark = Color(0xFF0E1F27);
+}

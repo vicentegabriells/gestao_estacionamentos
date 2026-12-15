@@ -3,6 +3,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart'; 
 import 'package:gestao_estacionamentos/constants/map_styles.dart';
@@ -10,9 +11,10 @@ import 'package:gestao_estacionamentos/constants/firebase_collection_paths.dart'
 import 'package:gestao_estacionamentos/models/estacionamento.dart';
 import 'package:gestao_estacionamentos/login_screen.dart';
 import 'package:gestao_estacionamentos/my_reservations_screen.dart';
-import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
 import 'package:gestao_estacionamentos/edit_profile_screen.dart';
+import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
 import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
+import 'package:gestao_estacionamentos/theme_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -42,20 +44,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: _widgetOptions.elementAt(_selectedIndex),
+      backgroundColor: isDark ? AppColors.background : AppColors.backgroundLight,
       bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: isDark ? AppColors.surface : AppColors.surfaceLight,
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(icon: Icon(Icons.map_rounded), label: 'Mapa'),
           BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Perfil'),
         ],
         currentIndex: _selectedIndex,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textMuted.withOpacity(0.5),
+        selectedItemColor: isDark ? AppColors.primary : AppColors.primaryLight,
+        unselectedItemColor: isDark ? AppColors.textMuted.withOpacity(0.5) : AppColors.textMutedLight,
         onTap: _onItemTapped,
       ),
+      appBar: AppBar(
+        title: const Text('Gestão de Estacionamentos', style: TextStyle(fontWeight: FontWeight.bold)), 
+        backgroundColor: isDark ? AppColors.surface : AppColors.surfaceLight,
+        foregroundColor: isDark ? AppColors.textLight : AppColors.textLightLight,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: Icon(isDark ? Icons.wb_sunny_outlined : Icons.nightlight_rounded),
+            tooltip: isDark ? 'Modo Claro' : 'Modo Escuro',
+            onPressed: themeProvider.toggleTheme,
+          ),
+        ],
+      ),
+      body: _widgetOptions.elementAt(_selectedIndex),
     );
   }
 }
@@ -100,12 +118,15 @@ class _MapTabState extends State<MapTab> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.background : AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('Localizar Vagas', style: TextStyle(fontWeight: FontWeight.bold)), 
-        backgroundColor: AppColors.surface, 
-        foregroundColor: AppColors.textLight,
+        backgroundColor: isDark ? AppColors.surface : AppColors.surfaceLight, 
+        foregroundColor: isDark ? AppColors.textLight : AppColors.textLightLight,
         elevation: 0,
       ),
       body: StreamBuilder<QuerySnapshot>(

@@ -4,13 +4,15 @@ import 'firebase_options.dart';
 import 'login_screen.dart'; 
 import 'home_screen.dart'; 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const MyApp());
+  runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -18,41 +20,42 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Gestão de Estacionamentos',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-      ),
-      builder: (context, child) {
-        if (child == null) return const SizedBox.shrink();
+    final themeProvider = ThemeProvider();
 
-        return ColoredBox(
-          color: Colors.black,
-          child: Center(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Proporção 19.5:9 típica dos smartphones modernos (ex: iPhone 13-16, Galaxy S)
-                // Em telas largas (desktop, web, tablets), trava a largura proporcionalmente
-                // à altura para não esticar, preservando a experiência mobile nativa.
-                final double targetWidth = constraints.maxHeight * (9.0 / 19.5);
-                final double maxWidth = constraints.maxWidth <= 450
-                    ? constraints.maxWidth
-                    : targetWidth.clamp(360.0, 480.0);
+    return ChangeNotifierProvider.value(
+      value: themeProvider,
+      child: MaterialApp(
+        title: 'Gestão de Estacionamentos',
+        debugShowCheckedModeBanner: false,
+        theme: themeProvider.getLightTheme(),
+        darkTheme: themeProvider.getDarkTheme(),
+        themeMode: themeProvider.themeMode,
+        builder: (context, child) {
+          if (child == null) return const SizedBox.shrink();
 
-                return ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: maxWidth,
-                  ),
-                  child: ClipRect(child: child),
-                );
-              },
+          return ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final double targetWidth = constraints.maxHeight * (9.0 / 19.5);
+                  final double maxWidth = constraints.maxWidth <= 450
+                      ? constraints.maxWidth
+                      : targetWidth.clamp(360.0, 480.0);
+
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: maxWidth,
+                    ),
+                    child: ClipRect(child: child),
+                  );
+                },
+              ),
             ),
-          ),
-        );
-      },
-      home: const AuthWrapper(),
+          );
+        },
+        home: const AuthWrapper(),
+      ),
     );
   }
 }
@@ -62,6 +65,8 @@ class AuthWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: true);
+
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
