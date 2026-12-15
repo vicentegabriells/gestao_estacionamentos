@@ -12,6 +12,7 @@ import 'package:gestao_estacionamentos/login_screen.dart';
 import 'package:gestao_estacionamentos/my_reservations_screen.dart';
 import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
 import 'package:gestao_estacionamentos/edit_profile_screen.dart';
+import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -214,14 +215,21 @@ class ProfileTab extends StatelessWidget {
 
   Widget _buildAvatarWidget(String? fotoPerfil) {
     if (fotoPerfil != null && fotoPerfil.isNotEmpty) {
-      if (fotoPerfil.startsWith('http://') || fotoPerfil.startsWith('https://')) {
+      if (MonsterAvatar.isMonster(fotoPerfil)) {
+        return ClipOval(
+          child: MonsterAvatar(
+            monsterId: fotoPerfil,
+            size: 100,
+          ),
+        );
+      } else if (fotoPerfil.startsWith('http://') || fotoPerfil.startsWith('https://')) {
         return ClipOval(
           child: Image.network(
             fotoPerfil,
             width: 100,
             height: 100,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 60, color: AppColors.primary),
+            errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 60, color: AppColors.primary),
           ),
         );
       } else if (fotoPerfil.startsWith('data:image')) {
@@ -236,7 +244,7 @@ class ProfileTab extends StatelessWidget {
             ),
           );
         } catch (_) {
-          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
         }
       } else {
         try {
@@ -249,12 +257,12 @@ class ProfileTab extends StatelessWidget {
             ),
           );
         } catch (_) {
-          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
         }
       }
     }
 
-    return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+    return const Icon(Icons.pets, size: 60, color: AppColors.primary);
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart';
+import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? initialUserData;
@@ -43,15 +44,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final ImagePicker _picker = ImagePicker();
 
-  // Lista de avatares pré-definidos caso o usuário prefira escolher um ilustrado
-  static const List<String> _presetAvatars = [
-    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1628157582853-a796fa650a6a?w=200&auto=format&fit=crop&q=80',
-  ];
+  // Lista dos 6 avatares de monstrinhos estilizados na paleta de cores AppColors
+  static const List<String> _presetAvatars = MonsterAvatar.presetMonsterIds;
 
   @override
   void initState() {
@@ -288,9 +282,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return AlertDialog(
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text(
-            'Escolha um Avatar',
-            style: TextStyle(color: AppColors.textLight, fontWeight: FontWeight.bold),
+          title: const Row(
+            children: [
+              Icon(Icons.pets, color: AppColors.primary),
+              SizedBox(width: 10),
+              Text(
+                'Escolha seu Monstrinho',
+                style: TextStyle(color: AppColors.textLight, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ],
           ),
           content: SizedBox(
             width: double.maxFinite,
@@ -300,35 +300,64 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+                mainAxisSpacing: 14,
+                childAspectRatio: 0.78,
               ),
               itemBuilder: (context, index) {
-                final url = _presetAvatars[index];
+                final monsterId = _presetAvatars[index];
+                final isSelected = _newPhotoUrl == monsterId ||
+                    (_newPhotoUrl == null && !_photoRemoved && _currentPhotoData == monsterId);
+                final monsterName = MonsterAvatar.monsterNames[monsterId]?.split(' ').first ?? 'Monstro';
+
                 return GestureDetector(
                   onTap: () {
                     setState(() {
-                      _newPhotoUrl = url;
+                      _newPhotoUrl = monsterId;
                       _newPhotoBase64 = null;
                       _photoRemoved = false;
                     });
                     Navigator.pop(context);
-                    _showSnackBar('Avatar selecionado!', isError: false);
+                    _showSnackBar('Monstrinho $monsterName selecionado!', isError: false);
                   },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _newPhotoUrl == url ? AppColors.primary : Colors.transparent,
-                        width: 3,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected ? AppColors.primary : Colors.transparent,
+                            width: 3,
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(alpha: 0.4),
+                                    blurRadius: 10,
+                                    spreadRadius: 1,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: ClipOval(
+                          child: MonsterAvatar(
+                            monsterId: monsterId,
+                            size: 64,
+                          ),
+                        ),
                       ),
-                    ),
-                    child: ClipOval(
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.person, color: AppColors.textMuted),
+                      const SizedBox(height: 6),
+                      Text(
+                        monsterName,
+                        style: TextStyle(
+                          color: isSelected ? AppColors.primary : AppColors.textLight,
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                    ],
                   ),
                 );
               },
@@ -415,24 +444,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     if (_newPhotoUrl != null) {
+      if (MonsterAvatar.isMonster(_newPhotoUrl)) {
+        return MonsterAvatar(
+          monsterId: _newPhotoUrl!,
+          size: 110,
+        );
+      }
       return Image.network(
         _newPhotoUrl!,
         fit: BoxFit.cover,
         width: 110,
         height: 110,
-        errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 60, color: AppColors.primary),
+        errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 60, color: AppColors.primary),
       );
     }
 
     if (!_photoRemoved && _currentPhotoData != null && _currentPhotoData!.isNotEmpty) {
       final photo = _currentPhotoData!;
+      if (MonsterAvatar.isMonster(photo)) {
+        return MonsterAvatar(
+          monsterId: photo,
+          size: 110,
+        );
+      }
       if (photo.startsWith('http://') || photo.startsWith('https://')) {
         return Image.network(
           photo,
           fit: BoxFit.cover,
           width: 110,
           height: 110,
-          errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 60, color: AppColors.primary),
+          errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 60, color: AppColors.primary),
         );
       } else if (photo.startsWith('data:image')) {
         try {
@@ -444,7 +485,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 110,
           );
         } catch (_) {
-          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
         }
       } else {
         try {
@@ -455,12 +496,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 110,
           );
         } catch (_) {
-          return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
         }
       }
     }
 
-    return const Icon(Icons.person_rounded, size: 60, color: AppColors.primary);
+    return const Icon(Icons.pets, size: 60, color: AppColors.primary);
   }
 
   // --- REAUTENTICAÇÃO ---
@@ -682,7 +723,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       String? photoUrlForAuth;
       if (_newPhotoUrl != null) {
-        photoUrlForAuth = _newPhotoUrl;
+        if (_newPhotoUrl!.startsWith('http://') || _newPhotoUrl!.startsWith('https://')) {
+          photoUrlForAuth = _newPhotoUrl;
+        } else {
+          photoUrlForAuth = null;
+        }
       } else if (_photoRemoved) {
         photoUrlForAuth = null;
       }
