@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart'; 
+import 'package:provider/provider.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart';
+import 'package:gestao_estacionamentos/theme_provider.dart';
 
 class ParkingDetailsScreen extends StatelessWidget {
   final String estacionamentoId; 
@@ -41,9 +43,35 @@ class ParkingDetailsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmarReserva(BuildContext context, String vagaId, String nomeVaga, String statusAtual) async {
+  Future<void> _confirmarReserva(BuildContext context, String vagaId, String nomeVaga, String statusAtual, bool isDark) async {
     DateTime agora = DateTime.now();
     
+    final Color dialogBackground = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color dialogTitleColor = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color dialogContentColor = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primaryColor = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color backgroundColor = isDark ? AppColors.background : AppColors.backgroundLight;
+    
+    final ThemeData pickerTheme = isDark 
+        ? ThemeData.dark().copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: Colors.grey[400]!,
+              onPrimary: Colors.black, 
+              surface: Colors.grey[900]!,
+              onSurface: Colors.white, 
+            ),
+            dialogBackgroundColor: Colors.grey[900],
+          )
+        : ThemeData.light().copyWith(
+            colorScheme: ColorScheme.light(
+              primary: AppColors.primaryDark,
+              onPrimary: Colors.white, 
+              surface: AppColors.surfaceLight,
+              onSurface: AppColors.textLightLight, 
+            ),
+            dialogBackgroundColor: AppColors.surfaceLight,
+          );
+
     DateTime? dataSelecionada = await showDatePicker(
       context: context,
       initialDate: agora,
@@ -52,15 +80,7 @@ class ParkingDetailsScreen extends StatelessWidget {
       helpText: "DATA DA RESERVA",
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: Colors.grey[400]!,
-              onPrimary: Colors.black, 
-              surface: Colors.grey[900]!,
-              onSurface: Colors.white, 
-            ),
-            dialogBackgroundColor: Colors.grey[900],
-          ),
+          data: pickerTheme,
           child: child!,
         );
       },
@@ -73,14 +93,7 @@ class ParkingDetailsScreen extends StatelessWidget {
       helpText: "HORÁRIO DE CHEGADA",
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: Colors.grey[400]!,
-              onPrimary: Colors.black,
-              surface: Colors.grey[900]!,
-              onSurface: Colors.white,
-            ),
-          ),
+          data: pickerTheme,
           child: child!,
         );
       },
@@ -93,14 +106,7 @@ class ParkingDetailsScreen extends StatelessWidget {
       helpText: "HORÁRIO DE SAÍDA",
       builder: (context, child) {
         return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: Colors.grey[400]!,
-              onPrimary: Colors.black,
-              surface: Colors.grey[900]!,
-              onSurface: Colors.white,
-            ),
-          ),
+          data: pickerTheme,
           child: child!,
         );
       },
@@ -157,12 +163,12 @@ class ParkingDetailsScreen extends StatelessWidget {
       bool? confirmar = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: dialogBackground,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text("Reservar $nomeVaga?", style: const TextStyle(color: AppColors.textLight, fontWeight: FontWeight.bold)),
+          title: Text("Reservar $nomeVaga?", style: TextStyle(color: dialogTitleColor, fontWeight: FontWeight.bold)),
           content: Text(
             "Agendamento para:\n📅 Dia: $dataTexto\n⏰ Horário: $horaTexto",
-            style: TextStyle(color: AppColors.textMuted, fontSize: 16, height: 1.5),
+            style: TextStyle(color: dialogContentColor, fontSize: 16, height: 1.5),
           ),
           actions: [
             TextButton(
@@ -171,8 +177,8 @@ class ParkingDetailsScreen extends StatelessWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.background,
+                backgroundColor: primaryColor,
+                foregroundColor: backgroundColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => Navigator.pop(context, true), 
@@ -199,8 +205,8 @@ class ParkingDetailsScreen extends StatelessWidget {
         });
       } else if (ehParaAgora && statusAtual != 'livre') {
          if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Atenção: A vaga está ocupada agora, mas sua reserva foi salva."), backgroundColor: Colors.orange));
-        }
+           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Atenção: A vaga está ocupada agora, mas sua reserva foi salva."), backgroundColor: Colors.orange));
+         }
       }
 
       await FirebaseFirestore.instance.collection('reservas').add({
@@ -219,7 +225,7 @@ class ParkingDetailsScreen extends StatelessWidget {
       });
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text("Agendamento realizado!", style: TextStyle(color: AppColors.background, fontWeight: FontWeight.bold)), backgroundColor: AppColors.primary));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text("Agendamento realizado!", style: TextStyle(fontWeight: FontWeight.bold)), backgroundColor: primaryColor));
       }
 
     } catch (e) {
@@ -231,12 +237,23 @@ class ParkingDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) { 
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+    
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color primaryDarkest = isDark ? AppColors.primaryDarkest : AppColors.primaryDarker;
+    final Color dividerColor = isDark ? AppColors.background : AppColors.backgroundLight;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: background,
       appBar: AppBar(
         title: Text(dadosEstacionamento['nome'] ?? 'Detalhes', style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.background, 
-        foregroundColor: AppColors.textLight,
+        backgroundColor: background, 
+        foregroundColor: textLight,
         elevation: 0,
         centerTitle: true,
       ),
@@ -247,9 +264,9 @@ class ParkingDetailsScreen extends StatelessWidget {
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.surface, 
+              color: surface, 
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.surface, width: 1),
+              border: Border.all(color: surface, width: 1),
             ),
             width: double.infinity,
             child: Column(
@@ -257,33 +274,33 @@ class ParkingDetailsScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 20),
+                    Icon(Icons.location_on_rounded, color: primary, size: 20),
                     const SizedBox(width: 8),
-                    Text("Endereço", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textLight.withOpacity(0.9), fontSize: 16)),
+                    Text("Endereço", style: TextStyle(fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9), fontSize: 16)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.only(left: 28.0),
-                  child: Text(dadosEstacionamento['endereco'] ?? 'Sem endereço', style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.4)),
+                  child: Text(dadosEstacionamento['endereco'] ?? 'Sem endereço', style: TextStyle(color: textMuted, fontSize: 14, height: 1.4)),
                 ),
                 
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12.0),
-                  child: Divider(color: AppColors.background, thickness: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12.0),
+                  child: Divider(color: dividerColor, thickness: 2),
                 ),
 
                 Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+                    Icon(Icons.info_outline_rounded, color: primary, size: 20),
                     const SizedBox(width: 8),
-                    Text("Regras", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textLight.withOpacity(0.9), fontSize: 16)),
+                    Text("Regras", style: TextStyle(fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9), fontSize: 16)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.only(left: 28.0),
-                  child: Text(dadosEstacionamento['regras'] ?? 'Sem regras cadastradas', style: TextStyle(color: AppColors.textMuted, fontSize: 14, height: 1.4)),
+                  child: Text(dadosEstacionamento['regras'] ?? 'Sem regras cadastradas', style: TextStyle(color: textMuted, fontSize: 14, height: 1.4)),
                 ),
 
                 const SizedBox(height: 24),
@@ -296,8 +313,8 @@ class ParkingDetailsScreen extends StatelessWidget {
                     icon: const Icon(Icons.directions_rounded),
                     label: const Text("Traçar Rota até Aqui", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryDarkest,
-                      foregroundColor: AppColors.textLight,
+                      backgroundColor: primaryDarkest,
+                      foregroundColor: textLight,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
                     ),
@@ -311,7 +328,7 @@ class ParkingDetailsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
             child: Text(
               "Selecione uma vaga para agendar:",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textLight.withOpacity(0.9)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9)),
             ),
           ),
           Expanded( //lista de vagas
@@ -322,12 +339,12 @@ class ParkingDetailsScreen extends StatelessWidget {
                   .collection('vagas')
                   .snapshots(),
               builder: (context, snapshot) {
-                if (snapshot.hasError) return Center(child: Text('Erro ao carregar.', style: TextStyle(color: Colors.redAccent.withOpacity(0.8))));
+                if (snapshot.hasError) return Center(child: Text('Erro ao carregar.', style: TextStyle(color: Colors.redAccent.withValues(alpha: 0.8))));
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                  return Center(child: CircularProgressIndicator(color: primary));
                 }
                 if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return Center(child: Text('Nenhuma vaga cadastrada.', style: TextStyle(color: AppColors.textMuted)));
+                  return Center(child: Text('Nenhuma vaga cadastrada.', style: TextStyle(color: textMuted)));
                 }
 
                 var vagas = snapshot.data!.docs;
@@ -342,11 +359,11 @@ class ParkingDetailsScreen extends StatelessWidget {
                     String nomeVaga = dadosVaga['identificador'] ?? 'Vaga ${index + 1}';
                     String tipo = dadosVaga['tipo'] ?? 'carro';
 
-                    Color corStatus = AppColors.textMuted;
+                    Color corStatus = textMuted;
                     IconData icone = tipo == 'moto' ? Icons.motorcycle_rounded : Icons.directions_car_rounded;
                     
                     if (status == 'livre') {
-                      corStatus = AppColors.primary;
+                      corStatus = primary;
                     } else if (status == 'ocupada') {
                       corStatus = Colors.redAccent;
                     } else if (status == 'reservada') {
@@ -360,10 +377,10 @@ class ParkingDetailsScreen extends StatelessWidget {
                     return Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isMinhaReserva ? AppColors.primary.withOpacity(0.5) : Colors.transparent, 
+                          color: isMinhaReserva ? primary.withValues(alpha: 0.5) : Colors.transparent, 
                           width: 1
                         )
                       ),
@@ -372,30 +389,30 @@ class ParkingDetailsScreen extends StatelessWidget {
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: corStatus.withOpacity(0.15),
+                            color: corStatus.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(icone, color: corStatus, size: 24),
                         ),
-                        title: Text(nomeVaga, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textLight, fontSize: 16)),
+                        title: Text(nomeVaga, style: TextStyle(fontWeight: FontWeight.bold, color: textLight, fontSize: 16)),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 4.0),
                           child: Text(
                             isMinhaReserva ? "RESERVADA POR VOCÊ" : "Status: ${status.toUpperCase()}",
-                            style: TextStyle(color: corStatus.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.w600),
+                            style: TextStyle(color: corStatus.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ),
                         trailing: Icon(
                           status == 'livre' ? Icons.touch_app_rounded : Icons.edit_calendar_rounded,
-                          color: AppColors.textMuted.withOpacity(0.5),
+                          color: textMuted.withValues(alpha: 0.5),
                         ),
                         onTap: () {
                           if (isMinhaReserva) {
                              ScaffoldMessenger.of(context).showSnackBar(
-                               const SnackBar(content: Text("Você já tem essa vaga reservada agora!"), backgroundColor: AppColors.primaryDark)
+                               SnackBar(content: const Text("Você já tem essa vaga reservada agora!"), backgroundColor: isDark ? AppColors.primaryDark : AppColors.primaryDarker)
                              );
                           } else {
-                            _confirmarReserva(context, vaga.id, nomeVaga, status);
+                            _confirmarReserva(context, vaga.id, nomeVaga, status, isDark);
                           }
                         },
                       ),

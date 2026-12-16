@@ -15,6 +15,7 @@ import 'package:gestao_estacionamentos/edit_profile_screen.dart';
 import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
 import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
 import 'package:gestao_estacionamentos/theme_provider.dart';
+import 'package:gestao_estacionamentos/parking_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -147,16 +148,12 @@ class _MapTabState extends State<MapTab> {
                     ),
                     icon: _customPin ?? BitmapDescriptor.defaultMarker,
 
-                    onTap: () async {
-                      final GoogleMapController controller = await _controller.future;
-                      controller.animateCamera(
-                        CameraUpdate.newCameraPosition(
-                          CameraPosition(
-                            target: LatLng(
-                              estacao.localizacao!.latitude - 0.002, 
-                              estacao.localizacao!.longitude,
-                            ),
-                            zoom: 16.0,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => ParkingDetailsScreen(
+                            estacionamentoId: estacao.id,
+                            dadosEstacionamento: estacao.toFirestore(),
                           ),
                         ),
                       );
