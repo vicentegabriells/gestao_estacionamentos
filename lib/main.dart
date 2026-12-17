@@ -30,30 +30,6 @@ class MyApp extends StatelessWidget {
         theme: themeProvider.getLightTheme(),
         darkTheme: themeProvider.getDarkTheme(),
         themeMode: themeProvider.themeMode,
-        builder: (context, child) {
-          if (child == null) return const SizedBox.shrink();
-
-          return ColoredBox(
-            color: Colors.black,
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final double targetWidth = constraints.maxHeight * (9.0 / 19.5);
-                  final double maxWidth = constraints.maxWidth <= 450
-                      ? constraints.maxWidth
-                      : targetWidth.clamp(360.0, 480.0);
-
-                  return ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth,
-                    ),
-                    child: ClipRect(child: child),
-                  );
-                },
-              ),
-            ),
-          );
-        },
         home: const AuthWrapper(),
       ),
     );
@@ -65,7 +41,7 @@ class AuthWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: true);
+    Provider.of<ThemeProvider>(context, listen: true);
 
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),

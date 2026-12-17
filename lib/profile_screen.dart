@@ -1,217 +1,318 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart';
+import 'package:gestao_estacionamentos/theme_provider.dart';
+import 'package:gestao_estacionamentos/edit_profile_screen.dart';
+import 'package:gestao_estacionamentos/my_reservations_screen.dart';
+import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
+import 'package:gestao_estacionamentos/login_screen.dart';
+import 'dart:convert';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
+  Future<void> _signOut(BuildContext context) async {
+    await FirebaseAuth.instance.signOut();
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    }
+  }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  bool _isLightTheme = false;
+  Widget _buildAvatarWidget(String? fotoPerfil, Color surfaceColor, Color primaryColor) {
+    if (fotoPerfil != null && fotoPerfil.isNotEmpty) {
+      if (MonsterAvatar.isMonster(fotoPerfil)) {
+        return ClipOval(
+          child: MonsterAvatar(
+            monsterId: fotoPerfil,
+            size: 100,
+          ),
+        );
+      } else if (fotoPerfil.startsWith('http://') || fotoPerfil.startsWith('https://')) {
+        return ClipOval(
+          child: Image.network(
+            fotoPerfil,
+            width: 100,
+            height: 100,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Icon(Icons.pets, size: 60, color: primaryColor),
+          ),
+        );
+      } else if (fotoPerfil.startsWith('data:image')) {
+        try {
+          final base64Pure = fotoPerfil.split(',').last;
+          return ClipOval(
+            child: Image.memory(
+              base64Decode(base64Pure),
+              width: 100,
+              height: 100,
+              fit: BoxFit.cover,
+            ),
+          );
+        } catch (_) {
+          return Icon(Icons.pets, size: 60, color: primaryColor);
+        }
+      } else {
+        try {
+          return ClipOval(
+            child: Image.memory(
+              base64Decode(fotoPerfil),
+              width: 100,
+              height: 100,
+              fit: BoxFit.cover,
+            ),
+          );
+        } catch (_) {
+          return Icon(Icons.pets, size: 60, color: primaryColor);
+        }
+      }
+    }
+
+    return Icon(Icons.pets, size: 60, color: primaryColor);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color primaryDarkest = isDark ? AppColors.primaryDarkest : AppColors.primaryDarker;
+
     return Scaffold(
-      backgroundColor: _isLightTheme ? AppColors.backgroundLight : AppColors.background,
+      backgroundColor: background,
       appBar: AppBar(
         title: const Text('Meu Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
         automaticallyImplyLeading: false,
-        backgroundColor: _isLightTheme ? AppColors.surfaceLight : AppColors.surface,
-        foregroundColor: _isLightTheme ? AppColors.textLightLight : AppColors.textLight,
+        backgroundColor: surface,
+        foregroundColor: textLight,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+            icon: Icon(Icons.edit_rounded, color: primary),
             tooltip: 'Editar Conta',
             onPressed: () {
-              // Navigate to edit profile or show edit bottom sheet
-            },
-          ),
-          IconButton(
-            icon: Icon(
-              _isLightTheme ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-              color: AppColors.primary,
-            ),
-            tooltip: _isLightTheme ? 'Tema escuro' : 'Tema claro',
-            onPressed: () {
-              setState(() {
-                _isLightTheme = !_isLightTheme;
-              });
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+              );
             },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 24),
-            Center(
-              child: GestureDetector(
-                onTap: () {
-                  // Open profile edit
-                },
-                child: Container(
-                  width: 106,
-                  height: 106,
-                  decoration: BoxDecoration(
-                    color: _isLightTheme ? AppColors.surfaceLight : AppColors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.primary,
-                      width: 2.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.person_rounded,
-                      size: 50,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
+      body: StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('usuarios')
+            .doc(FirebaseAuth.instance.currentUser?.uid)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(
+              child: CircularProgressIndicator(color: primary),
+            );
+          }
 
-            _buildProfileDetail(
-              icon: Icons.person_outlined,
-              title: 'Nome',
-              value: 'Usuário',
-              isLight: _isLightTheme,
-            ),
-            _buildProfileDetail(
-              icon: Icons.email_outlined,
-              title: 'E-mail',
-              value: 'usuario@exemplo.com',
-              isLight: _isLightTheme,
-            ),
-            _buildProfileDetail(
-              icon: Icons.phone_outlined,
-              title: 'Telefone / Celular',
-              value: '(11) 98888-8888',
-              isLight: _isLightTheme,
-            ),
+          Map<String, dynamic> dados = {};
+          String nomeUsuario = FirebaseAuth.instance.currentUser?.displayName ?? 'Usuário';
+          String tipoPerfil = 'usuario';
+          String emailUsuario = FirebaseAuth.instance.currentUser?.email ?? '';
+          String telefoneUsuario = '';
+          String? fotoPerfil = FirebaseAuth.instance.currentUser?.photoURL;
 
-            const Divider(color: AppColors.background, height: 24, thickness: 2),
+          if (snapshot.hasData && snapshot.data != null && snapshot.data!.exists) {
+            try {
+              dados = snapshot.data!.data() as Map<String, dynamic>;
+              nomeUsuario = dados['nome'] ?? nomeUsuario;
+              tipoPerfil = dados['tipoPerfil'] ?? tipoPerfil;
+              telefoneUsuario = dados['celular'] ?? dados['telefone'] ?? '';
+              fotoPerfil = dados['fotoPerfil'] ?? dados['fotoUrl'] ?? fotoPerfil;
+            } catch (e) {
+              debugPrint("Erro ao ler dados: $e");
+            }
+          }
 
-            _buildProfileDetail(
-              icon: Icons.shopping_cart_outlined,
-              title: 'Minhas Reservas',
-              value: '3 reservas ativas',
-              isLight: _isLightTheme,
-              onTap: () {
-                // Navigate to reservations
-              },
-            ),
-
-            const SizedBox(height: 24),
-
-            _buildActionButton(
-              icon: Icons.logout_rounded,
-              label: 'Sair do Aplicativo',
-              color: Colors.redAccent,
-              onPressed: () {
-                // Show logout confirmation
-              },
-              isLight: _isLightTheme,
-            ),
-
-            const SizedBox(height: 48),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileDetail({
-    required IconData icon,
-    required String title,
-    required String value,
-    required bool isLight,
-    VoidCallback? onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Icon(icon, color: isLight ? AppColors.textMutedLight : AppColors.textMuted, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: isLight ? AppColors.textMutedLight : AppColors.textMuted,
-                    fontSize: 12,
+                Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        Container(
+                          width: 106,
+                          height: 106,
+                          decoration: BoxDecoration(
+                            color: surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: primary, width: 2.5),
+                            boxShadow: [
+                              BoxShadow(
+                                color: primary.withValues(alpha: 0.15),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: _buildAvatarWidget(fotoPerfil, surface, primary),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.edit_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppColors.textLight,
+                const SizedBox(height: 24),
+
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Nome', style: TextStyle(color: textMuted.withValues(alpha: 0.7), fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text(nomeUsuario, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textLight)),
+                      Divider(color: background, height: 24, thickness: 2),
+
+                      Text('E-mail', style: TextStyle(color: textMuted.withValues(alpha: 0.7), fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text(emailUsuario, style: TextStyle(fontSize: 16, color: textLight)),
+
+                      if (telefoneUsuario.isNotEmpty) ...[
+                        Divider(color: background, height: 24, thickness: 2),
+                        Text('Telefone / Celular', style: TextStyle(color: textMuted.withValues(alpha: 0.7), fontSize: 12)),
+                        const SizedBox(height: 4),
+                        Text(telefoneUsuario, style: TextStyle(fontSize: 16, color: textLight)),
+                      ],
+                    ],
                   ),
                 ),
+                const SizedBox(height: 12),
+
+                Padding(
+                  padding: const EdgeInsets.only(top: 14.0),
+                  child: Chip(
+                    label: Text(
+                      tipoPerfil.toUpperCase(),
+                      style: TextStyle(
+                        color: tipoPerfil == 'admin' ? textLight : background,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    backgroundColor: tipoPerfil == 'admin' ? primaryDarkest : primary,
+                    side: BorderSide.none,
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                    ),
+                    icon: Icon(Icons.manage_accounts_rounded, color: primary),
+                    label: Text('Editar Dados da Conta', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primary)),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: primary, width: 2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (context) => const MyReservationsScreen()),
+                    ),
+                    icon: const Icon(Icons.list_alt_rounded),
+                    label: const Text('Minhas Reservas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: background,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
+
+                if (tipoPerfil == 'admin') ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
+                      ),
+                      icon: const Icon(Icons.admin_panel_settings_rounded),
+                      label: const Text('Painel do Administrador', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryDarkest,
+                        foregroundColor: textLight,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _signOut(context),
+                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                    label: const Text('Sair do Aplicativo', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.redAccent)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.redAccent, width: 2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
-          ),
-          if (onTap != null)
-            InkWell(
-              onTap: onTap,
-              child: Icon(
-                Icons.arrow_forward_ios,
-                size: 14,
-                color: isLight ? AppColors.textMutedLight : AppColors.textMuted,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onPressed,
-    required bool isLight,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: OutlinedButton.icon(
-          onPressed: onPressed,
-          icon: Icon(icon, color: color),
-          label: Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: isLight ? color : Color(0xFFc1f0dd), width: 2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

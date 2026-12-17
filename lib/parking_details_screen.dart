@@ -261,11 +261,11 @@ class ParkingDetailsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            padding: const EdgeInsets.all(20),
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 20),
             decoration: BoxDecoration(
               color: surface, 
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(0),
               border: Border.all(color: surface, width: 1),
             ),
             width: double.infinity,
@@ -274,6 +274,7 @@ class ParkingDetailsScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    const SizedBox(width: 16),
                     Icon(Icons.location_on_rounded, color: primary, size: 20),
                     const SizedBox(width: 8),
                     Text("Endereço", style: TextStyle(fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9), fontSize: 16)),
@@ -281,7 +282,7 @@ class ParkingDetailsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Padding(
-                  padding: const EdgeInsets.only(left: 28.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(dadosEstacionamento['endereco'] ?? 'Sem endereço', style: TextStyle(color: textMuted, fontSize: 14, height: 1.4)),
                 ),
                 
@@ -292,6 +293,7 @@ class ParkingDetailsScreen extends StatelessWidget {
 
                 Row(
                   children: [
+                    const SizedBox(width: 16),
                     Icon(Icons.info_outline_rounded, color: primary, size: 20),
                     const SizedBox(width: 8),
                     Text("Regras", style: TextStyle(fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9), fontSize: 16)),
@@ -299,7 +301,7 @@ class ParkingDetailsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Padding(
-                  padding: const EdgeInsets.only(left: 28.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(dadosEstacionamento['regras'] ?? 'Sem regras cadastradas', style: TextStyle(color: textMuted, fontSize: 14, height: 1.4)),
                 ),
 
@@ -325,7 +327,7 @@ class ParkingDetailsScreen extends StatelessWidget {
           ),
           
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.0),
             child: Text(
               "Selecione uma vaga para agendar:",
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textLight.withValues(alpha: 0.9)),
@@ -350,7 +352,7 @@ class ParkingDetailsScreen extends StatelessWidget {
                 var vagas = snapshot.data!.docs;
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.zero,
                   itemCount: vagas.length,
                   itemBuilder: (context, index) {
                     var vaga = vagas[index];
@@ -375,17 +377,17 @@ class ParkingDetailsScreen extends StatelessWidget {
                     bool isMinhaReserva = (status == 'reservada' && reservadaPor == meuId);
 
                     return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 6),
                       decoration: BoxDecoration(
                         color: surface,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(0),
                         border: Border.all(
                           color: isMinhaReserva ? primary.withValues(alpha: 0.5) : Colors.transparent, 
                           width: 1
                         )
                       ),
                       child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(

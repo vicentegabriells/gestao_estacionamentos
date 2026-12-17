@@ -13,6 +13,7 @@ import 'package:gestao_estacionamentos/login_screen.dart';
 import 'package:gestao_estacionamentos/my_reservations_screen.dart';
 import 'package:gestao_estacionamentos/edit_profile_screen.dart';
 import 'package:gestao_estacionamentos/admin_dashboard_screen.dart';
+import 'package:gestao_estacionamentos/profile_screen.dart';
 import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
 import 'package:gestao_estacionamentos/theme_provider.dart';
 import 'package:gestao_estacionamentos/parking_details_screen.dart';
@@ -29,7 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static final List<Widget> _widgetOptions = <Widget>[
     MapTab(),
-    ProfileTab(),
+    ProfileScreen(),
   ];
 
   void _onItemTapped(int index) {
