@@ -377,17 +377,17 @@ class ParkingDetailsScreen extends StatelessWidget {
                     bool isMinhaReserva = (status == 'reservada' && reservadaPor == meuId);
 
                     return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 6),
+                      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
                         color: surface,
-                        borderRadius: BorderRadius.circular(0),
+                        borderRadius: BorderRadius.circular(35),
                         border: Border.all(
                           color: isMinhaReserva ? primary.withValues(alpha: 0.5) : Colors.transparent, 
                           width: 1
                         )
                       ),
                       child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
