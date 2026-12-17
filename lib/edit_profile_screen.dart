@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:gestao_estacionamentos/constants/app_colors.dart';
 import 'package:gestao_estacionamentos/widgets/monster_avatar.dart';
+import 'package:gestao_estacionamentos/theme_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? initialUserData;
@@ -44,7 +46,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final ImagePicker _picker = ImagePicker();
 
-  // Lista dos 6 avatares de monstrinhos estilizados na paleta de cores AppColors
   static const List<String> _presetAvatars = MonsterAvatar.presetMonsterIds;
 
   @override
@@ -108,10 +109,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _showSnackBar(String message, {bool isError = true}) {
     if (!mounted) return;
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final Color backgroundColor = isDark ? AppColors.primaryDark : AppColors.primaryDarker;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: Colors.white)),
-        backgroundColor: isError ? Colors.redAccent : AppColors.primaryDark,
+        backgroundColor: isError ? Colors.redAccent : backgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -147,9 +151,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showPhotoOptions() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -168,7 +181,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.textMuted.withValues(alpha: 0.3),
+                      color: textMuted.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -188,12 +201,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
+                      color: primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.photo_library_rounded, color: AppColors.primary),
+                    child: Icon(Icons.photo_library_rounded, color: primary),
                   ),
-                  title: const Text('Escolher da Galeria', style: TextStyle(color: AppColors.textLight)),
+                  title: Text('Escolher da Galeria', style: TextStyle(color: textLight)),
                   onTap: () {
                     Navigator.pop(context);
                     _pickImage(ImageSource.gallery);
@@ -203,12 +216,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
+                      color: primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
+                    child: Icon(Icons.camera_alt_rounded, color: primary),
                   ),
-                  title: const Text('Tirar Foto com a Câmera', style: TextStyle(color: AppColors.textLight)),
+                  title: Text('Tirar Foto com a Câmera', style: TextStyle(color: textLight)),
                   onTap: () {
                     Navigator.pop(context);
                     _pickImage(ImageSource.camera);
@@ -218,12 +231,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
+                      color: primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.face_rounded, color: AppColors.primary),
+                    child: Icon(Icons.face_rounded, color: primary),
                   ),
-                  title: const Text('Escolher um Avatar Pronto', style: TextStyle(color: AppColors.textLight)),
+                  title: Text('Escolher um Avatar Pronto', style: TextStyle(color: textLight)),
                   onTap: () {
                     Navigator.pop(context);
                     _showPresetAvatarsDialog();
@@ -233,19 +246,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
+                      color: primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.link_rounded, color: AppColors.primary),
+                    child: Icon(Icons.link_rounded, color: primary),
                   ),
-                  title: const Text('Inserir Link de Imagem (URL)', style: TextStyle(color: AppColors.textLight)),
+                  title: Text('Inserir Link de Imagem (URL)', style: TextStyle(color: textLight)),
                   onTap: () {
                     Navigator.pop(context);
                     _showUrlInputDialog();
                   },
                 ),
                 if (hasAnyPhoto) ...[
-                  const Divider(color: AppColors.background, height: 16),
+                  Divider(color: background, height: 16),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
@@ -276,19 +289,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showPresetAvatarsDialog() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.pets, color: AppColors.primary),
-              SizedBox(width: 10),
+              Icon(Icons.pets, color: primary),
+              const SizedBox(width: 10),
               Text(
                 'Escolha seu Monstrinho',
-                style: TextStyle(color: AppColors.textLight, fontWeight: FontWeight.bold, fontSize: 18),
+                style: TextStyle(color: textLight, fontWeight: FontWeight.bold, fontSize: 18),
               ),
             ],
           ),
@@ -326,13 +347,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: isSelected ? AppColors.primary : Colors.transparent,
+                            color: isSelected ? primary : Colors.transparent,
                             width: 3,
                           ),
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.4),
+                                    color: primary.withValues(alpha: 0.4),
                                     blurRadius: 10,
                                     spreadRadius: 1,
                                   ),
@@ -350,7 +371,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       Text(
                         monsterName,
                         style: TextStyle(
-                          color: isSelected ? AppColors.primary : AppColors.textLight,
+                          color: isSelected ? primary : textLight,
                           fontSize: 12,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         ),
@@ -366,7 +387,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar', style: TextStyle(color: AppColors.textMuted)),
+              child: Text('Cancelar', style: TextStyle(color: textMuted)),
             ),
           ],
         );
@@ -375,25 +396,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showUrlInputDialog() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+
     final urlController = TextEditingController();
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text(
+          title: Text(
             'Inserir Link de Imagem',
-            style: TextStyle(color: AppColors.textLight, fontWeight: FontWeight.bold),
+            style: TextStyle(color: textLight, fontWeight: FontWeight.bold),
           ),
           content: TextField(
             controller: urlController,
-            style: const TextStyle(color: AppColors.textLight),
+            style: TextStyle(color: textLight),
             decoration: InputDecoration(
               hintText: 'https://exemplo.com/foto.jpg',
-              hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.5)),
+              hintStyle: TextStyle(color: textMuted.withValues(alpha: 0.5)),
               filled: true,
-              fillColor: AppColors.background,
+              fillColor: background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -403,12 +433,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar', style: TextStyle(color: AppColors.textMuted)),
+              child: Text('Cancelar', style: TextStyle(color: textMuted)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.background,
+                backgroundColor: primary,
+                foregroundColor: isDark ? AppColors.background : AppColors.backgroundLight,
               ),
               onPressed: () {
                 final text = urlController.text.trim();
@@ -432,8 +462,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // Helper para renderizar a imagem do avatar com base no estado atual
   Widget _buildAvatarImage() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+
     if (_newPhotoBase64 != null) {
       return Image.memory(
         base64Decode(_newPhotoBase64!),
@@ -455,7 +488,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         fit: BoxFit.cover,
         width: 110,
         height: 110,
-        errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 60, color: AppColors.primary),
+        errorBuilder: (_, __, ___) => Icon(Icons.pets, size: 60, color: primary),
       );
     }
 
@@ -473,7 +506,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           fit: BoxFit.cover,
           width: 110,
           height: 110,
-          errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 60, color: AppColors.primary),
+          errorBuilder: (_, __, ___) => Icon(Icons.pets, size: 60, color: primary),
         );
       } else if (photo.startsWith('data:image')) {
         try {
@@ -485,7 +518,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 110,
           );
         } catch (_) {
-          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
+          return Icon(Icons.pets, size: 60, color: primary);
         }
       } else {
         try {
@@ -496,18 +529,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 110,
           );
         } catch (_) {
-          return const Icon(Icons.pets, size: 60, color: AppColors.primary);
+          return Icon(Icons.pets, size: 60, color: primary);
         }
       }
     }
 
-    return const Icon(Icons.pets, size: 60, color: AppColors.primary);
+    return Icon(Icons.pets, size: 60, color: primary);
   }
-
-  // --- REAUTENTICAÇÃO ---
 
   Future<bool> _promptReauthentication(User user) async {
     String enteredPassword = '';
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -516,13 +556,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: AppColors.surface,
+              backgroundColor: surface,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.security_rounded, color: AppColors.primary),
-                  SizedBox(width: 10),
-                  Text('Confirmar Senha', style: TextStyle(color: AppColors.textLight, fontSize: 18)),
+                  Icon(Icons.security_rounded, color: primary),
+                  const SizedBox(width: 10),
+                  Text('Confirmar Senha', style: TextStyle(color: textLight, fontSize: 18)),
                 ],
               ),
               content: Column(
@@ -531,18 +571,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   Text(
                     'Por motivos de segurança, digite sua senha atual para aplicar essas alterações na conta:',
-                    style: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.9), fontSize: 14),
+                    style: TextStyle(color: textMuted.withValues(alpha: 0.9), fontSize: 14),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     obscureText: obscureText,
                     autofocus: true,
-                    style: const TextStyle(color: AppColors.textLight),
+                    style: TextStyle(color: textLight),
                     decoration: InputDecoration(
                       hintText: 'Senha atual',
-                      hintStyle: TextStyle(color: AppColors.textMuted.withValues(alpha: 0.5)),
+                      hintStyle: TextStyle(color: textMuted.withValues(alpha: 0.5)),
                       filled: true,
-                      fillColor: AppColors.background,
+                      fillColor: background,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -550,7 +590,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       suffixIcon: IconButton(
                         icon: Icon(
                           obscureText ? Icons.visibility_off : Icons.visibility,
-                          color: AppColors.textMuted,
+                          color: textMuted,
                         ),
                         onPressed: () {
                           setDialogState(() {
@@ -566,12 +606,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancelar', style: TextStyle(color: AppColors.textMuted)),
+                  child: Text('Cancelar', style: TextStyle(color: textMuted)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.background,
+                    backgroundColor: primary,
+                    foregroundColor: isDark ? AppColors.background : AppColors.backgroundLight,
                   ),
                   onPressed: () => Navigator.pop(context, true),
                   child: const Text('Confirmar'),
@@ -604,8 +644,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return false;
     }
   }
-
-  // --- SALVAMENTO DOS DADOS ---
 
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) {
@@ -642,9 +680,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final emailChanged = newEmail.toLowerCase() != (_initialEmail ?? '').toLowerCase();
       final passwordChanged = newPassword.isNotEmpty;
 
-      // 1. Atualizar E-mail ou Senha no FirebaseAuth se solicitado
       if (emailChanged || passwordChanged) {
-        // Se o usuário digitou senha atual no formulário, podemos tentar reautenticar logo
         final typedCurrentPass = _currentPasswordController.text.trim();
         if (typedCurrentPass.isNotEmpty) {
           try {
@@ -658,10 +694,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           }
         }
 
-        // Alterar E-mail
         if (emailChanged) {
           try {
-            // Tenta atualizar e-mail
             await user.verifyBeforeUpdateEmail(newEmail);
             _showSnackBar(
               'Um link de confirmação foi enviado para o novo e-mail ($newEmail). Confirme para efetivar a alteração.',
@@ -693,7 +727,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           }
         }
 
-        // Alterar Senha
         if (passwordChanged) {
           try {
             await user.updatePassword(newPassword);
@@ -718,7 +751,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // 2. Atualizar DisplayName e PhotoURL no FirebaseAuth
       await user.updateDisplayName(newName);
 
       String? photoUrlForAuth;
@@ -736,7 +768,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         await user.updatePhotoURL(photoUrlForAuth);
       }
 
-      // 3. Atualizar documento no Firestore
       final Map<String, dynamic> firestoreUpdates = {
         'nome': newName,
         'email': newEmail,
@@ -771,17 +802,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color background = isDark ? AppColors.background : AppColors.backgroundLight;
+    final Color surface = isDark ? AppColors.surface : AppColors.surfaceLight;
+    final Color textLight = isDark ? AppColors.textLight : AppColors.textLightLight;
+    final Color textMuted = isDark ? AppColors.textMuted : AppColors.textMutedLight;
+    final Color primary = isDark ? AppColors.primary : AppColors.primaryDark;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: background,
       appBar: AppBar(
         title: const Text('Editar Conta', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textLight,
+        backgroundColor: surface,
+        foregroundColor: textLight,
         elevation: 0,
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(child: CircularProgressIndicator(color: primary))
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: Form(
@@ -800,12 +840,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               width: 120,
                               height: 120,
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: surface,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.primary, width: 3),
+                                border: Border.all(color: primary, width: 3),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.2),
+                                    color: primary.withValues(alpha: 0.2),
                                     blurRadius: 20,
                                     spreadRadius: 2,
                                   ),
@@ -820,14 +860,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             onTap: _showPhotoOptions,
                             child: Container(
                               padding: const EdgeInsets.all(10),
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
+                              decoration: BoxDecoration(
+                                color: primary,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.camera_alt_rounded,
                                 size: 20,
-                                color: AppColors.background,
+                                color: isDark ? AppColors.background : AppColors.backgroundLight,
                               ),
                             ),
                           ),
@@ -838,11 +878,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Center(
                       child: TextButton.icon(
                         onPressed: _showPhotoOptions,
-                        icon: const Icon(Icons.edit_rounded, size: 16, color: AppColors.primary),
-                        label: const Text(
+                        icon: Icon(Icons.edit_rounded, size: 16, color: primary),
+                        label: Text(
                           'Alterar Foto de Perfil',
                           style: TextStyle(
-                            color: AppColors.primary,
+                            color: primary,
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                           ),
@@ -852,10 +892,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 24),
 
                     // --- SEÇÃO DE DADOS BÁSICOS ---
-                    const Text(
+                    Text(
                       'DADOS PESSOAIS',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                         letterSpacing: 1.2,
@@ -874,6 +914,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         }
                         return null;
                       },
+                      isDark: isDark,
+                      textLight: textLight,
+                      textMuted: textMuted,
+                      surface: surface,
+                      primary: primary,
                     ),
                     const SizedBox(height: 16),
 
@@ -888,6 +933,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         }
                         return null;
                       },
+                      isDark: isDark,
+                      textLight: textLight,
+                      textMuted: textMuted,
+                      surface: surface,
+                      primary: primary,
                     ),
                     const SizedBox(height: 16),
 
@@ -906,6 +956,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         }
                         return null;
                       },
+                      isDark: isDark,
+                      textLight: textLight,
+                      textMuted: textMuted,
+                      surface: surface,
+                      primary: primary,
                     ),
                     const SizedBox(height: 32),
 
@@ -913,10 +968,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: surface,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.15),
+                          color: primary.withValues(alpha: 0.15),
                           width: 1.5,
                         ),
                       ),
@@ -928,24 +983,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.15),
+                                  color: primary.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.lock_reset_rounded,
-                                  color: AppColors.primary,
+                                  color: primary,
                                   size: 22,
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Alterar Senha',
                                       style: TextStyle(
-                                        color: AppColors.textLight,
+                                        color: textLight,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
@@ -953,7 +1008,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     Text(
                                       'Preencha apenas se desejar mudar a senha',
                                       style: TextStyle(
-                                        color: AppColors.textMuted,
+                                        color: textMuted,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -973,6 +1028,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 _obscureCurrentPassword = !_obscureCurrentPassword;
                               });
                             },
+                            isDark: isDark,
+                            textLight: textLight,
+                            textMuted: textMuted,
+                            background: background,
+                            primary: primary,
                           ),
                           const SizedBox(height: 16),
 
@@ -985,6 +1045,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 _obscureNewPassword = !_obscureNewPassword;
                               });
                             },
+                            isDark: isDark,
+                            textLight: textLight,
+                            textMuted: textMuted,
+                            background: background,
+                            primary: primary,
                           ),
                           const SizedBox(height: 16),
 
@@ -997,6 +1062,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 _obscureConfirmPassword = !_obscureConfirmPassword;
                               });
                             },
+                            isDark: isDark,
+                            textLight: textLight,
+                            textMuted: textMuted,
+                            background: background,
+                            primary: primary,
                           ),
                         ],
                       ),
@@ -1009,20 +1079,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: ElevatedButton(
                         onPressed: _isSaving ? null : _saveProfile,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.background,
-                          disabledBackgroundColor: AppColors.surface,
+                          backgroundColor: primary,
+                          foregroundColor: isDark ? AppColors.background : AppColors.backgroundLight,
+                          disabledBackgroundColor: surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                           elevation: 0,
                         ),
                         child: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 height: 24,
                                 width: 24,
                                 child: CircularProgressIndicator(
-                                  color: AppColors.background,
+                                  color: isDark ? AppColors.background : AppColors.backgroundLight,
                                   strokeWidth: 3,
                                 ),
                               )
@@ -1052,6 +1122,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     TextCapitalization textCapitalization = TextCapitalization.none,
     String? helperText,
     String? Function(String?)? validator,
+    required bool isDark,
+    required Color textLight,
+    required Color textMuted,
+    required Color surface,
+    required Color primary,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1059,7 +1134,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Text(
           label,
           style: TextStyle(
-            color: AppColors.textMuted.withValues(alpha: 0.8),
+            color: textMuted.withValues(alpha: 0.8),
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -1067,19 +1142,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.surface, width: 2),
+            border: Border.all(color: surface, width: 2),
           ),
           child: TextFormField(
             controller: controller,
             keyboardType: keyboardType,
             textCapitalization: textCapitalization,
             validator: validator,
-            style: const TextStyle(color: AppColors.textLight, fontSize: 16),
-            cursorColor: AppColors.primary,
+            style: TextStyle(color: textLight, fontSize: 16),
+            cursorColor: primary,
             decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: AppColors.textMuted),
+              prefixIcon: Icon(icon, color: textMuted),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
@@ -1092,7 +1167,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Text(
               helperText,
               style: TextStyle(
-                color: AppColors.textMuted.withValues(alpha: 0.6),
+                color: textMuted.withValues(alpha: 0.6),
                 fontSize: 11,
               ),
             ),
@@ -1107,6 +1182,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required TextEditingController controller,
     required bool obscureText,
     required VoidCallback onToggleVisibility,
+    required bool isDark,
+    required Color textLight,
+    required Color textMuted,
+    required Color background,
+    required Color primary,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1114,7 +1194,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Text(
           label,
           style: TextStyle(
-            color: AppColors.textMuted.withValues(alpha: 0.8),
+            color: textMuted.withValues(alpha: 0.8),
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -1122,20 +1202,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: background,
             borderRadius: BorderRadius.circular(16),
           ),
           child: TextFormField(
             controller: controller,
             obscureText: obscureText,
-            style: const TextStyle(color: AppColors.textLight, fontSize: 16),
-            cursorColor: AppColors.primary,
+            style: TextStyle(color: textLight, fontSize: 16),
+            cursorColor: primary,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted),
+              prefixIcon: Icon(Icons.lock_outline_rounded, color: textMuted),
               suffixIcon: IconButton(
                 icon: Icon(
                   obscureText ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                  color: AppColors.textMuted,
+                  color: textMuted,
                 ),
                 onPressed: onToggleVisibility,
               ),
